@@ -67,15 +67,42 @@ class WeatherService {
      * Get API key from environment or use fallback
      */
     getApiKey() {
-        // In a real application, this would come from environment variables
-        // For this demo, we'll use a placeholder that should be replaced
-        return process?.env?.RAPIDAPI_KEY || 'YOUR_RAPIDAPI_KEY_HERE';
+        // Check for API key in window object (set by user or environment)
+        if (window.RAPIDAPI_KEY) {
+            return window.RAPIDAPI_KEY;
+        }
+        
+        // Check localStorage for API key
+        const storedKey = localStorage.getItem('rapidapi_key');
+        if (storedKey) {
+            return storedKey;
+        }
+        
+        // Check for environment variable (this should be set by the server)
+        if (typeof process !== 'undefined' && process.env && process.env.RAPIDAPI_KEY) {
+            return process.env.RAPIDAPI_KEY;
+        }
+        
+        // Return placeholder - will trigger error handling
+        return 'YOUR_RAPIDAPI_KEY_HERE';
+    }
+
+    /**
+     * Check if API key is valid (not placeholder)
+     */
+    isValidApiKey() {
+        return this.apiKey && this.apiKey !== 'YOUR_RAPIDAPI_KEY_HERE' && this.apiKey.trim().length > 0;
     }
 
     /**
      * Make API request with proper headers
      */
     async makeRequest(endpoint, params = {}) {
+        // Check if we have a valid API key
+        if (!this.isValidApiKey()) {
+            throw new Error('API_KEY_REQUIRED');
+        }
+
         const url = new URL(`${this.baseUrl}${endpoint}`);
         
         // Add common parameters
@@ -124,10 +151,168 @@ class WeatherService {
     }
 
     /**
+     * Generate demo weather data for when API key is not available
+     */
+    generateDemoData(location = 'Demo City') {
+        const currentTime = new Date();
+        const demoData = {
+            location: {
+                name: location,
+                region: 'Demo Region',
+                country: 'Demo Country',
+                lat: 40.7128,
+                lon: -74.0060,
+                tz_id: 'America/New_York',
+                localtime_epoch: Math.floor(currentTime.getTime() / 1000),
+                localtime: currentTime.toISOString().slice(0, 19).replace('T', ' ')
+            },
+            current: {
+                last_updated_epoch: Math.floor(currentTime.getTime() / 1000),
+                last_updated: currentTime.toISOString().slice(0, 19).replace('T', ' '),
+                temp_c: 22,
+                temp_f: 72,
+                is_day: currentTime.getHours() >= 6 && currentTime.getHours() < 18 ? 1 : 0,
+                condition: {
+                    text: 'Partly cloudy',
+                    icon: '//cdn.weatherapi.com/weather/64x64/day/116.png',
+                    code: 1003
+                },
+                wind_mph: 7.2,
+                wind_kph: 11.6,
+                wind_degree: 250,
+                wind_dir: 'WSW',
+                pressure_mb: 1013.0,
+                pressure_in: 29.91,
+                precip_mm: 0.0,
+                precip_in: 0.0,
+                humidity: 58,
+                cloud: 25,
+                feelslike_c: 24,
+                feelslike_f: 75,
+                vis_km: 10.0,
+                vis_miles: 6.0,
+                uv: 5.0,
+                gust_mph: 12.5,
+                gust_kph: 20.1
+            },
+            forecast: {
+                forecastday: []
+            }
+        };
+
+        // Generate 7 days of forecast
+        for (let i = 0; i < 7; i++) {
+            const forecastDate = new Date(currentTime);
+            forecastDate.setDate(currentTime.getDate() + i);
+            
+            const dayData = {
+                date: forecastDate.toISOString().slice(0, 10),
+                date_epoch: Math.floor(forecastDate.getTime() / 1000),
+                day: {
+                    maxtemp_c: 25 + Math.random() * 10,
+                    maxtemp_f: 77 + Math.random() * 18,
+                    mintemp_c: 15 + Math.random() * 8,
+                    mintemp_f: 59 + Math.random() * 14,
+                    avgtemp_c: 20 + Math.random() * 8,
+                    avgtemp_f: 68 + Math.random() * 14,
+                    maxwind_mph: 5 + Math.random() * 10,
+                    maxwind_kph: 8 + Math.random() * 16,
+                    totalprecip_mm: Math.random() * 5,
+                    totalprecip_in: Math.random() * 0.2,
+                    avgvis_km: 8 + Math.random() * 4,
+                    avgvis_miles: 5 + Math.random() * 2.5,
+                    avghumidity: 50 + Math.random() * 30,
+                    daily_will_it_rain: Math.random() > 0.7 ? 1 : 0,
+                    daily_chance_of_rain: Math.floor(Math.random() * 100),
+                    daily_will_it_snow: 0,
+                    daily_chance_of_snow: 0,
+                    condition: {
+                        text: ['Sunny', 'Partly cloudy', 'Cloudy', 'Light rain'][Math.floor(Math.random() * 4)],
+                        icon: '//cdn.weatherapi.com/weather/64x64/day/116.png',
+                        code: 1003
+                    },
+                    uv: Math.floor(Math.random() * 10) + 1
+                },
+                astro: {
+                    sunrise: '06:15 AM',
+                    sunset: '07:30 PM',
+                    moonrise: '11:45 PM',
+                    moonset: '02:30 PM',
+                    moon_phase: 'Waxing Gibbous',
+                    moon_illumination: '82'
+                },
+                hour: []
+            };
+
+            // Generate hourly data for today
+            if (i === 0) {
+                for (let h = 0; h < 24; h++) {
+                    const hourTime = new Date(forecastDate);
+                    hourTime.setHours(h, 0, 0, 0);
+                    
+                    dayData.hour.push({
+                        time_epoch: Math.floor(hourTime.getTime() / 1000),
+                        time: hourTime.toISOString().slice(0, 19).replace('T', ' '),
+                        temp_c: 18 + Math.random() * 8,
+                        temp_f: 64 + Math.random() * 14,
+                        is_day: h >= 6 && h < 18 ? 1 : 0,
+                        condition: {
+                            text: 'Partly cloudy',
+                            icon: '//cdn.weatherapi.com/weather/64x64/day/116.png',
+                            code: 1003
+                        },
+                        wind_mph: 5 + Math.random() * 8,
+                        wind_kph: 8 + Math.random() * 13,
+                        wind_degree: 180 + Math.random() * 180,
+                        wind_dir: 'SW',
+                        pressure_mb: 1010 + Math.random() * 10,
+                        pressure_in: 29.8 + Math.random() * 0.3,
+                        precip_mm: Math.random() * 2,
+                        precip_in: Math.random() * 0.08,
+                        humidity: 45 + Math.random() * 30,
+                        cloud: Math.random() * 60,
+                        feelslike_c: 20 + Math.random() * 6,
+                        feelslike_f: 68 + Math.random() * 11,
+                        windchill_c: 18 + Math.random() * 6,
+                        windchill_f: 64 + Math.random() * 11,
+                        heatindex_c: 22 + Math.random() * 6,
+                        heatindex_f: 72 + Math.random() * 11,
+                        dewpoint_c: 12 + Math.random() * 8,
+                        dewpoint_f: 54 + Math.random() * 14,
+                        will_it_rain: Math.random() > 0.8 ? 1 : 0,
+                        chance_of_rain: Math.floor(Math.random() * 100),
+                        will_it_snow: 0,
+                        chance_of_snow: 0,
+                        vis_km: 8 + Math.random() * 4,
+                        vis_miles: 5 + Math.random() * 2.5,
+                        gust_mph: 8 + Math.random() * 15,
+                        gust_kph: 13 + Math.random() * 24,
+                        uv: h >= 10 && h <= 16 ? Math.floor(Math.random() * 8) + 1 : 0
+                    });
+                }
+            }
+
+            demoData.forecast.forecastday.push(dayData);
+        }
+
+        // Add astronomy data
+        demoData.astronomy = {
+            astro: demoData.forecast.forecastday[0].astro
+        };
+
+        return this.processWeatherData(demoData);
+    }
+
+    /**
      * Get weather data by city name
      */
     async getWeatherByCity(city) {
         try {
+            // Check if API key is available
+            if (!this.isValidApiKey()) {
+                throw new Error('API_KEY_REQUIRED');
+            }
+
             const params = {
                 q: city,
                 days: 7,
@@ -138,6 +323,9 @@ class WeatherService {
             const data = await this.makeRequest('/forecast.json', params);
             return this.processWeatherData(data);
         } catch (error) {
+            if (error.message === 'API_KEY_REQUIRED') {
+                throw error;
+            }
             console.error('Error fetching weather by city:', error);
             throw new Error(`Failed to get weather data for ${city}: ${error.message}`);
         }
@@ -148,6 +336,11 @@ class WeatherService {
      */
     async getWeatherByCoords(lat, lon) {
         try {
+            // Check if API key is available
+            if (!this.isValidApiKey()) {
+                throw new Error('API_KEY_REQUIRED');
+            }
+
             const params = {
                 q: `${lat},${lon}`,
                 days: 7,
@@ -158,6 +351,9 @@ class WeatherService {
             const data = await this.makeRequest('/forecast.json', params);
             return this.processWeatherData(data);
         } catch (error) {
+            if (error.message === 'API_KEY_REQUIRED') {
+                throw error;
+            }
             console.error('Error fetching weather by coordinates:', error);
             throw new Error(`Failed to get weather data for coordinates ${lat}, ${lon}: ${error.message}`);
         }

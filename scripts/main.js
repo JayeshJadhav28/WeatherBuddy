@@ -192,6 +192,12 @@ class WeatherApp {
      * Load initial weather data
      */
     async loadInitialData() {
+        // Check if API key is available
+        if (!this.weatherService.isValidApiKey()) {
+            this.showApiKeyRequired();
+            return;
+        }
+
         // Try to get user's location first
         try {
             await this.getCurrentLocation();
@@ -266,7 +272,11 @@ class WeatherApp {
             await this.updateUI(weatherData);
         } catch (error) {
             console.error('Failed to load weather data by coordinates:', error);
-            this.showError('Failed to load weather data for your location.');
+            if (error.message === 'API_KEY_REQUIRED') {
+                this.showApiKeyRequired();
+            } else {
+                this.showError('Failed to load weather data for your location.');
+            }
         } finally {
             this.hideLoadingScreen();
         }
@@ -283,10 +293,36 @@ class WeatherApp {
             await this.updateUI(weatherData);
         } catch (error) {
             console.error('Failed to load weather data:', error);
-            this.showError(`Failed to load weather data for ${city}. Please try another location.`);
+            if (error.message === 'API_KEY_REQUIRED') {
+                this.showApiKeyRequired();
+            } else {
+                this.showError(`Failed to load weather data for ${city}. Please try another location.`);
+            }
         } finally {
             this.hideLoadingScreen();
         }
+    }
+
+    /**
+     * Show API key required message and load demo data
+     */
+    async showApiKeyRequired() {
+        this.hideLoadingScreen();
+        
+        // Show demo data
+        const demoData = this.weatherService.generateDemoData('Demo Location');
+        await this.updateUI(demoData);
+        
+        // Show API key requirement notice
+        this.showError(`To access live weather data, you need a RapidAPI key for WeatherAPI.com. 
+        
+        Currently showing demo data for demonstration purposes. 
+        
+        To get live data:
+        1. Sign up at rapidapi.com
+        2. Subscribe to WeatherAPI
+        3. Get your API key
+        4. Click 'Try Again' and enter your key when prompted`);
     }
 
     /**
