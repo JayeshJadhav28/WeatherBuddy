@@ -21,7 +21,7 @@
 <br/>
 
 <!-- DEMO SCREENSHOT — Replace with actual screenshot/GIF -->
-<img src="https://placehold.co/900x500/0f172a/38bdf8?text=WeatherBuddy+Demo+Screenshot" alt="WeatherBuddy Demo" width="90%" style="border-radius: 12px;" />
+<img src="./screenshot.png" alt="WeatherBuddy Demo" width="90%" style="border-radius: 12px;" />
 
 </div>
 
@@ -33,7 +33,6 @@
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
 - [Getting Started](#-getting-started)
-- [Configuration](#-configuration)
 - [Project Structure](#-project-structure)
 - [Deployment](#-deployment)
 - [Contributing](#-contributing)
@@ -116,30 +115,6 @@ python server.py
 
 ---
 
-## ⚙️ Configuration
-
-Create your `config.js` from the example template:
-
-```bash
-cp config.example.js config.js
-```
-
-Then edit `config.js`:
-
-```javascript
-// config.js
-const CONFIG = {
-  API_KEY: "your_openweathermap_api_key_here",
-  BASE_URL: "https://api.openweathermap.org/data/2.5",
-  UNITS: "metric", // or "imperial"
-};
-```
-
-> 🔑 Get a free API key at [openweathermap.org](https://openweathermap.org/api)
-> ⚠️ **Never commit your real API key** — `config.js` is in `.gitignore`
-
----
-
 ## 📁 Project Structure
 
 ```
@@ -154,7 +129,7 @@ WeatherBuddy/
 │   ├── main.js                # App entry point
 │   ├── weather.js             # API calls & data handling
 │   └── animations.js         # UI animation logic
-├── config.example.js          # ⭐ API key template (safe to commit)
+├── config.example.js    
 ├── index.html                 # Main HTML entry
 ├── server.py                  # Python backend server
 ├── requirements.txt           # Python dependencies
