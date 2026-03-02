@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weather Forecast - Modern Weather App</title>
+    <title>WeatherBuddy - Your Personal Weather Companion</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☀️</text></svg>">
     
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -17,12 +20,23 @@
     <link rel="stylesheet" href="styles/responsive.css">
 </head>
 <body>
-    <!-- Theme Toggle -->
-    <div class="theme-toggle">
-        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
-            <i class="fas fa-moon"></i>
-        </button>
-    </div>
+    <!-- Main Header -->
+    <header class="main-header">
+        <div class="header-container">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <i class="fas fa-cloud-sun"></i>
+                </div>
+                <h1 class="logo-text">WeatherBuddy</h1>
+            </div>
+            
+            <div class="header-actions">
+                <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
 
     <!-- Loading Screen -->
     <div id="loadingScreen" class="loading-screen">
@@ -44,19 +58,19 @@
 
     <!-- Main Container -->
     <div class="container">
-        <!-- Header with Search -->
-        <header class="header">
+        <!-- Search Section -->
+        <section class="search-section">
             <div class="search-container">
                 <div class="search-box">
                     <i class="fas fa-search search-icon"></i>
-                    <input type="text" id="searchInput" placeholder="Search for a city..." autocomplete="off">
+                    <input type="text" id="searchInput" placeholder="Search cities or click for recent searches..." autocomplete="off">
                     <button id="locationBtn" class="location-btn" title="Use current location">
                         <i class="fas fa-location-crosshairs"></i>
                     </button>
                 </div>
                 <div id="searchSuggestions" class="search-suggestions hidden"></div>
             </div>
-        </header>
+        </section>
 
         <!-- Hero Section -->
         <section class="hero">
@@ -67,7 +81,7 @@
             <div class="hero-content">
                 <div class="current-weather">
                     <div class="location-info">
-                        <h1 id="currentLocation" class="location-name">Loading...</h1>
+                        <h2 id="currentLocation" class="location-name">Loading...</h2>
                         <p id="currentDate" class="current-date"></p>
                     </div>
                     
@@ -151,7 +165,7 @@
         <section class="sun-times">
             <div class="sun-card">
                 <div class="sun-info">
-                    <i class="fas fa-sunrise sun-icon"></i>
+                    <i class="fas fa-sun sun-icon sunrise-icon"></i>
                     <div>
                         <span class="sun-label">Sunrise</span>
                         <span id="sunrise" class="sun-time">--:--</span>
@@ -159,7 +173,7 @@
                 </div>
                 
                 <div class="sun-info">
-                    <i class="fas fa-sunset sun-icon"></i>
+                    <i class="fas fa-sun sun-icon sunset-icon"></i>
                     <div>
                         <span class="sun-label">Sunset</span>
                         <span id="sunset" class="sun-time">--:--</span>
@@ -193,6 +207,23 @@
                 <!-- Forecast cards will be dynamically inserted here -->
             </div>
         </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <div class="footer-logo">
+                        <i class="fas fa-cloud-sun"></i>
+                        <span>WeatherBuddy</span>
+                    </div>
+                    <p>Your Personal Weather Companion</p>
+                </div>
+                <div class="footer-info">
+                    <p>Built with ❤️ by Jayesh</p>
+                    <p>&copy; 2025 All rights reserved by Weather Buddy</p>
+                </div>
+            </div>
+        </footer>
     </div>
 
     <!-- Configuration -->

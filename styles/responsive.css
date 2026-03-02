@@ -3,105 +3,124 @@
 /* Extra Small Devices (phones, less than 576px) */
 @media (max-width: 575.98px) {
     :root {
-        --spacing-xs: 0.125rem;
-        --spacing-sm: 0.25rem;
-        --spacing-md: 0.5rem;
-        --spacing-lg: 1rem;
-        --spacing-xl: 1.5rem;
-        --spacing-2xl: 2rem;
-        --font-size-5xl: 2.5rem;
-        --font-size-4xl: 2rem;
-        --font-size-3xl: 1.5rem;
+        --spacing-xs: 8px;
+        --spacing-sm: 12px;
+        --spacing-md: 16px;
+        --spacing-lg: 20px;
+        --spacing-xl: 24px;
+        --spacing-2xl: 32px;
+        --font-size-xs: 12px;
+        --font-size-sm: 14px;
+        --font-size-base: 16px;
+        --font-size-lg: 18px;
+        --font-size-xl: 20px;
+        --font-size-2xl: 24px;
+        --font-size-3xl: 28px;
     }
 
     .container {
+        padding: 60px var(--spacing-md) var(--spacing-lg);
+    }
+
+    .header-container {
         padding: var(--spacing-md);
     }
 
-    .theme-toggle {
-        top: var(--spacing-md);
-        right: var(--spacing-md);
+    .logo-text {
+        font-size: var(--font-size-lg);
     }
 
-    .theme-btn {
-        width: 40px;
-        height: 40px;
-    }
-
-    /* Header adjustments */
-    .search-container {
-        max-width: 100%;
-    }
-
-    .search-box {
-        padding: var(--spacing-xs);
-    }
-
-    #searchInput {
-        padding: var(--spacing-sm);
-        font-size: var(--font-size-sm);
-    }
-
-    .location-btn {
-        width: 35px;
-        height: 35px;
-    }
-
-    /* Hero section mobile */
-    .hero {
-        padding: var(--spacing-lg);
-        min-height: 300px;
-    }
-
-    .location-name {
-        font-size: var(--font-size-2xl);
-    }
-
-    .weather-main {
-        flex-direction: column;
-        gap: var(--spacing-lg);
-    }
-
-    .temperature {
-        font-size: var(--font-size-4xl);
-    }
-
-    .weather-icon-main {
-        font-size: 60px;
-        width: 100px;
-        height: 100px;
-    }
-
-    /* Details grid mobile */
-    .details-grid {
-        grid-template-columns: 1fr;
-        gap: var(--spacing-md);
-    }
-
-    .detail-card {
-        padding: var(--spacing-md);
-        gap: var(--spacing-md);
-    }
-
-    .detail-icon {
+    .logo-icon {
         font-size: var(--font-size-xl);
         width: 40px;
         height: 40px;
     }
 
-    .detail-value {
+    .theme-btn {
+        width: 40px;
+        height: 40px;
+        font-size: var(--font-size-base);
+    }
+
+    .search-section {
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .search-container {
+        margin-bottom: var(--spacing-md);
+    }
+
+    .search-box {
+        padding: var(--spacing-md);
+    }
+
+    #searchInput {
+        font-size: var(--font-size-base);
+        padding: var(--spacing-sm);
+    }
+
+    .location-btn {
+        width: 40px;
+        height: 40px;
+        font-size: var(--font-size-base);
+    }
+
+    .hero {
+        padding: var(--spacing-xl);
+        min-height: 300px;
+    }
+
+    .location-name {
+        font-size: var(--font-size-xl);
+        margin-bottom: var(--spacing-sm);
+    }
+
+    .weather-main {
+        flex-direction: column;
+        gap: var(--spacing-lg);
+        text-align: center;
+    }
+
+    .temperature {
+        font-size: var(--font-size-3xl);
+    }
+
+    .weather-icon-main {
+        font-size: 60px;
+        width: 80px;
+        height: 80px;
+    }
+
+    /* Weather details mobile */
+    .details-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--spacing-sm);
+    }
+
+    .detail-card {
+        padding: var(--spacing-md);
+    }
+
+    .detail-icon {
         font-size: var(--font-size-lg);
+        width: 40px;
+        height: 40px;
+    }
+
+    .detail-value {
+        font-size: var(--font-size-base);
     }
 
     /* Sun times mobile */
     .sun-card {
+        padding: var(--spacing-md);
         flex-direction: column;
-        gap: var(--spacing-lg);
-        padding: var(--spacing-lg);
+        gap: var(--spacing-sm);
     }
 
     .sun-info {
-        justify-content: center;
+        text-align: center;
+        gap: var(--spacing-xs);
     }
 
     .sun-icon {
@@ -112,22 +131,23 @@
 
     /* Hourly forecast mobile */
     .hourly-container {
-        padding: var(--spacing-md);
+        margin: 0 var(--spacing-md);
     }
 
     .hourly-slider {
-        padding: var(--spacing-md) 50px;
-        gap: var(--spacing-md);
+        gap: var(--spacing-sm);
+        padding: var(--spacing-sm);
     }
 
     .hourly-item {
         min-width: 80px;
-        padding: var(--spacing-md);
+        padding: var(--spacing-sm);
     }
 
     .scroll-btn {
-        width: 35px;
-        height: 35px;
+        width: 32px;
+        height: 32px;
+        font-size: var(--font-size-sm);
     }
 
     .scroll-left {
@@ -138,18 +158,25 @@
         right: var(--spacing-sm);
     }
 
-    /* Forecast cards mobile */
+    /* Forecast cards mobile - horizontal scroll */
     .forecast-grid {
-        grid-template-columns: 1fr;
+        display: flex;
+        overflow-x: auto;
         gap: var(--spacing-md);
+        padding: var(--spacing-sm);
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
     }
 
     .forecast-card {
-        padding: var(--spacing-lg);
+        flex: 0 0 140px;
+        scroll-snap-align: start;
+        padding: var(--spacing-md);
+        min-height: 200px;
     }
 
     .forecast-icon {
-        font-size: var(--font-size-2xl);
+        font-size: var(--font-size-xl);
     }
 
     /* Section titles mobile */
@@ -175,7 +202,18 @@
     }
 
     .forecast-grid {
-        grid-template-columns: 1fr;
+        display: flex;
+        overflow-x: auto;
+        gap: var(--spacing-md);
+        padding: var(--spacing-sm);
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .forecast-card {
+        flex: 0 0 160px;
+        scroll-snap-align: start;
+        min-height: 220px;
     }
 
     .hourly-item {
@@ -194,12 +232,18 @@
     }
 
     .forecast-grid {
-        grid-template-columns: repeat(2, 1fr);
+        display: flex;
+        overflow-x: auto;
+        gap: var(--spacing-md);
+        padding: var(--spacing-sm);
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
     }
 
-    .sun-card {
-        flex-direction: row;
-        justify-content: space-around;
+    .forecast-card {
+        flex: 0 0 180px;
+        scroll-snap-align: start;
+        min-height: 240px;
     }
 
     .hourly-item {
@@ -207,7 +251,7 @@
     }
 
     .weather-main {
-        gap: var(--spacing-2xl);
+        gap: var(--spacing-xl);
     }
 }
 
@@ -218,14 +262,25 @@
     }
 
     .forecast-grid {
-        grid-template-columns: repeat(3, 1fr);
+        display: flex;
+        overflow-x: auto;
+        gap: var(--spacing-md);
+        padding: var(--spacing-sm);
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .forecast-card {
+        flex: 0 0 200px;
+        scroll-snap-align: start;
+        min-height: 260px;
     }
 }
 
 /* Extra Large Devices (large desktops, 1200px and up) */
 @media (min-width: 1200px) {
     .container {
-        max-width: 1140px;
+        padding: 80px var(--spacing-xl) var(--spacing-xl);
     }
 
     .details-grid {
@@ -233,7 +288,7 @@
     }
 
     .forecast-grid {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(7, 1fr);
     }
 }
 
@@ -301,7 +356,18 @@
     }
 
     .forecast-grid {
-        grid-template-columns: repeat(2, 1fr);
+        display: flex;
+        overflow-x: auto;
+        gap: var(--spacing-md);
+        padding: var(--spacing-sm);
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .forecast-card {
+        flex: 0 0 180px;
+        scroll-snap-align: start;
+        min-height: 240px;
     }
 }
 
@@ -313,7 +379,18 @@
     }
 
     .forecast-grid {
-        grid-template-columns: repeat(3, 1fr);
+        display: flex;
+        overflow-x: auto;
+        gap: var(--spacing-md);
+        padding: var(--spacing-sm);
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .forecast-card {
+        flex: 0 0 180px;
+        scroll-snap-align: start;
+        min-height: 240px;
     }
 
     .details-grid {

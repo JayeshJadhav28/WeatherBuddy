@@ -11,6 +11,7 @@ class WeatherApp {
         this.currentTheme = localStorage.getItem('theme') || 'light';
         this.searchTimeout = null;
         this.currentLocation = null;
+        this.recentSearches = this.loadRecentSearches();
         
         this.init();
     }
@@ -45,7 +46,14 @@ class WeatherApp {
         
         searchInput.addEventListener('input', (e) => this.handleSearchInput(e.target.value));
         searchInput.addEventListener('keydown', (e) => this.handleSearchKeydown(e));
-        searchInput.addEventListener('focus', () => this.showSearchSuggestions());
+        searchInput.addEventListener('focus', () => {
+            // Show recent searches immediately when focused
+            if (searchInput.value.length === 0) {
+                this.displayRecentSearches();
+            } else {
+                this.showSearchSuggestions();
+            }
+        });
         
         // Location detection
         const locationBtn = document.getElementById('locationBtn');
@@ -340,13 +348,19 @@ class WeatherApp {
             this.updateWeatherDetails(weatherData.current);
             
             // Update sun times
-            this.updateSunTimes(weatherData.astronomy);
+            if (weatherData.forecast && weatherData.forecast.forecastday && weatherData.forecast.forecastday[0]) {
+                this.updateSunTimes(weatherData.forecast.forecastday[0].astro);
+            }
             
             // Update hourly forecast
-            this.updateHourlyForecast(weatherData.forecast.forecastday[0].hour);
+            if (weatherData.hourly && weatherData.hourly.length > 0) {
+                this.updateHourlyForecast(weatherData.hourly);
+            }
             
             // Update daily forecast
-            this.updateDailyForecast(weatherData.forecast.forecastday);
+            if (weatherData.forecast && weatherData.forecast.forecastday) {
+                this.updateDailyForecast(weatherData.forecast.forecastday);
+            }
             
             // Update background animation
             this.animationController.updateWeatherBackground(weatherData.current.condition.text);
@@ -414,17 +428,17 @@ class WeatherApp {
         document.getElementById('pressure').textContent = `${pressure} ${pressureUnit}`;
         document.getElementById('uvIndex').textContent = current.uv;
         
-        // Air quality would need additional API call
-        document.getElementById('airQuality').textContent = 'N/A';
+        // Display calculated air quality
+        document.getElementById('airQuality').textContent = current.air_quality || 'Good';
     }
 
     /**
      * Update sun times
      */
-    updateSunTimes(astronomy) {
-        if (astronomy && astronomy.astro) {
-            document.getElementById('sunrise').textContent = astronomy.astro.sunrise;
-            document.getElementById('sunset').textContent = astronomy.astro.sunset;
+    updateSunTimes(astro) {
+        if (astro) {
+            document.getElementById('sunrise').textContent = astro.sunrise || '06:00 AM';
+            document.getElementById('sunset').textContent = astro.sunset || '06:00 PM';
         }
     }
 
@@ -435,9 +449,8 @@ class WeatherApp {
         const hourlySlider = document.getElementById('hourlySlider');
         hourlySlider.innerHTML = '';
 
-        // Get next 24 hours starting from current time
-        const currentHour = new Date().getHours();
-        const hoursToShow = hourlyData.slice(currentHour, currentHour + 12);
+        // Show all 24 hours of data
+        const hoursToShow = hourlyData.slice(0, 24);
 
         hoursToShow.forEach((hour, index) => {
             const hourElement = this.createHourlyItem(hour, index === 0);
@@ -450,7 +463,7 @@ class WeatherApp {
      */
     createHourlyItem(hourData, isCurrent = false) {
         const temp = this.currentUnit === 'celsius' ? hourData.temp_c : hourData.temp_f;
-        const time = new Date(hourData.time);
+        const time = new Date(hourData.time * 1000);
         const timeString = isCurrent ? 'Now' : time.toLocaleTimeString('en-US', { 
             hour: 'numeric', 
             hour12: true 
@@ -461,11 +474,15 @@ class WeatherApp {
         
         const iconClass = this.weatherService.getWeatherIcon(hourData.condition.text);
         
+        // Add rain chance if available
+        const rainChance = hourData.chance_of_rain || 0;
+        const rainChanceText = rainChance > 0 ? ` ${rainChance}%` : '';
+        
         hourlyItem.innerHTML = `
             <div class="hourly-time">${timeString}</div>
             <div class="hourly-icon"><i class="${iconClass}"></i></div>
             <div class="hourly-temp">${Math.round(temp)}°</div>
-            <div class="hourly-desc">${hourData.condition.text}</div>
+            <div class="hourly-desc">${hourData.condition.text}${rainChanceText}</div>
         `;
 
         return hourlyItem;
@@ -494,6 +511,8 @@ class WeatherApp {
         
         const highTemp = this.currentUnit === 'celsius' ? dayData.day.maxtemp_c : dayData.day.maxtemp_f;
         const lowTemp = this.currentUnit === 'celsius' ? dayData.day.mintemp_c : dayData.day.mintemp_f;
+        const windSpeed = this.currentUnit === 'celsius' ? dayData.day.maxwind_kph : dayData.day.maxwind_mph;
+        const windUnit = this.currentUnit === 'celsius' ? 'km/h' : 'mph';
         
         const iconClass = this.weatherService.getWeatherIcon(dayData.day.condition.text);
 
@@ -501,6 +520,10 @@ class WeatherApp {
         forecastCard.className = 'forecast-card fade-in';
         forecastCard.style.animationDelay = `${Math.random() * 0.5}s`;
 
+        // Format rain chance display
+        const rainChance = dayData.day.daily_chance_of_rain || 0;
+        const rainChanceText = rainChance > 0 ? `${rainChance}%` : '0%';
+        
         forecastCard.innerHTML = `
             <div class="forecast-header">
                 <div>
@@ -517,8 +540,8 @@ class WeatherApp {
             </div>
             <div class="forecast-condition">${dayData.day.condition.text}</div>
             <div class="forecast-details">
-                <span><i class="fas fa-tint"></i> ${dayData.day.daily_chance_of_rain}%</span>
-                <span><i class="fas fa-wind"></i> ${dayData.day.maxwind_kph} km/h</span>
+                <span class="rain-chance-indicator"><i class="fas fa-tint"></i> ${rainChanceText}</span>
+                <span><i class="fas fa-wind"></i> ${Math.round(windSpeed)} ${windUnit}</span>
             </div>
         `;
 
@@ -526,48 +549,209 @@ class WeatherApp {
     }
 
     /**
-     * Handle search input
+     * Handle search input changes
      */
     async handleSearchInput(query) {
         clearTimeout(this.searchTimeout);
+        
+        if (query.length === 0) {
+            // Show recent searches when input is empty
+            this.displayRecentSearches();
+            return;
+        }
         
         if (query.length < 2) {
             this.hideSearchSuggestions();
             return;
         }
 
+        // Show loading state
+        this.showSearchLoading();
+
+        // Reduce debounce time for better responsiveness
         this.searchTimeout = setTimeout(async () => {
             try {
                 const suggestions = await this.weatherService.searchCities(query);
-                this.displaySearchSuggestions(suggestions);
+                this.displaySearchSuggestions(suggestions, query);
             } catch (error) {
                 console.error('Search failed:', error);
                 this.hideSearchSuggestions();
             }
-        }, 300);
+        }, 200); // Reduced from 300ms to 200ms
+    }
+
+    /**
+     * Show loading state in search suggestions
+     */
+    showSearchLoading() {
+        const suggestionsContainer = document.getElementById('searchSuggestions');
+        suggestionsContainer.innerHTML = `
+            <div class="suggestion-header">Searching...</div>
+            <div class="suggestion-item loading-item">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Searching for cities...</span>
+            </div>
+        `;
+        this.showSearchSuggestions();
+    }
+
+    /**
+     * Display recent searches
+     */
+    displayRecentSearches() {
+        const suggestionsContainer = document.getElementById('searchSuggestions');
+        
+        if (this.recentSearches.length === 0) {
+            // Show default Indian cities when no recent searches
+            const defaultCities = [
+                { name: 'Mumbai', region: 'Maharashtra', country: 'India' },
+                { name: 'Pune', region: 'Maharashtra', country: 'India' },
+                { name: 'Satara', region: 'Maharashtra', country: 'India' },
+                { name: 'Kolhapur', region: 'Maharashtra', country: 'India' },
+                { name: 'Sangli', region: 'Maharashtra', country: 'India' }
+            ];
+            this.displaySearchSuggestions(defaultCities, '');
+            return;
+        }
+
+        suggestionsContainer.innerHTML = '';
+        
+        // Add "Recent Searches" header
+        const header = document.createElement('div');
+        header.className = 'suggestion-header';
+        header.innerHTML = `
+            <span>Recent Searches</span>
+            <button class="clear-recent-btn" title="Clear recent searches">
+                <i class="fas fa-trash"></i>
+            </button>
+        `;
+        
+        // Add clear button functionality
+        const clearBtn = header.querySelector('.clear-recent-btn');
+        clearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.clearRecentSearches();
+        });
+        
+        suggestionsContainer.appendChild(header);
+        
+        // Display recent searches
+        this.recentSearches.forEach(search => {
+            const suggestionItem = document.createElement('div');
+            suggestionItem.className = 'suggestion-item recent-search';
+            
+            suggestionItem.innerHTML = `
+                <i class="fas fa-history"></i>
+                <span>${search}</span>
+            `;
+            
+            suggestionItem.addEventListener('click', () => {
+                this.selectLocation(search);
+            });
+            
+            suggestionsContainer.appendChild(suggestionItem);
+        });
+
+        this.showSearchSuggestions();
+    }
+
+    /**
+     * Clear recent searches
+     */
+    clearRecentSearches() {
+        this.recentSearches = [];
+        this.saveRecentSearches();
+        this.displayRecentSearches(); // Refresh the display
     }
 
     /**
      * Display search suggestions
      */
-    displaySearchSuggestions(suggestions) {
+    displaySearchSuggestions(suggestions, query) {
         const suggestionsContainer = document.getElementById('searchSuggestions');
         
-        if (suggestions.length === 0) {
+        // Predefined Indian cities
+        const indianCities = [
+            { name: 'Mumbai', state: 'Maharashtra', country: 'India' },
+            { name: 'Pune', state: 'Maharashtra', country: 'India' },
+            { name: 'Satara', state: 'Maharashtra', country: 'India' },
+            { name: 'Kolhapur', state: 'Maharashtra', country: 'India' },
+            { name: 'Sangli', state: 'Maharashtra', country: 'India' }
+        ].map(city => ({
+            ...city,
+            displayName: `${city.name}, ${city.state}, ${city.country}`
+        }));
+        
+        // Filter out any suggestions with undefined values and format them
+        const filteredSuggestions = suggestions.filter(suggestion => 
+            suggestion && suggestion.name && suggestion.country
+        );
+        
+        // Combine API suggestions with predefined cities and remove duplicates
+        const allSuggestions = [...filteredSuggestions, ...indianCities]
+            .filter((suggestion, index, self) => 
+                index === self.findIndex(s => 
+                    s.name === suggestion.name && 
+                    s.country === suggestion.country
+                )
+            )
+            .slice(0, 5); // Limit to 5 suggestions
+        
+        // Add Indian cities if they match the search query
+        indianCities.forEach(city => {
+            if (city.name.toLowerCase().includes(query.toLowerCase()) && 
+                !allSuggestions.some(s => s.name === city.name)) {
+                allSuggestions.unshift(city); // Add to beginning for priority
+            }
+        });
+        
+        if (allSuggestions.length === 0) {
             this.hideSearchSuggestions();
             return;
         }
 
         suggestionsContainer.innerHTML = '';
         
-        suggestions.slice(0, 5).forEach(suggestion => {
+        // Add "Search Results" header if there's a query
+        if (query) {
+            const header = document.createElement('div');
+            header.className = 'suggestion-header';
+            header.textContent = 'Search Results';
+            suggestionsContainer.appendChild(header);
+        }
+        
+        allSuggestions.slice(0, 5).forEach((suggestion, index) => {
             const suggestionItem = document.createElement('div');
             suggestionItem.className = 'suggestion-item';
-            suggestionItem.textContent = `${suggestion.name}, ${suggestion.region}, ${suggestion.country}`;
+            suggestionItem.setAttribute('data-index', index);
+            
+            // Use displayName if available, otherwise construct it
+            const displayName = suggestion.displayName || 
+                `${suggestion.name}${suggestion.state ? `, ${suggestion.state}` : ''}${suggestion.country ? `, ${suggestion.country}` : ''}`;
+            
+            suggestionItem.innerHTML = `
+                <i class="fas fa-map-marker-alt"></i>
+                <span>${displayName}</span>
+            `;
             
             suggestionItem.addEventListener('click', () => {
-                this.selectLocation(suggestion.name);
+                // If we have coordinates, use them for more accurate results
+                if (suggestion.lat && suggestion.lon) {
+                    this.loadWeatherDataByCoords(suggestion.lat, suggestion.lon);
+                } else {
+                    this.selectLocation(displayName);
+                }
             });
+            
+            // Add keyboard navigation
+            suggestionItem.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    suggestionItem.click();
+                }
+            });
+            
+            suggestionItem.setAttribute('tabindex', '0');
             
             suggestionsContainer.appendChild(suggestionItem);
         });
@@ -579,9 +763,27 @@ class WeatherApp {
      * Select a location from suggestions
      */
     async selectLocation(locationName) {
-        document.getElementById('searchInput').value = locationName;
+        const searchInput = document.getElementById('searchInput');
+        
+        // Clear search input and close suggestions immediately
+        searchInput.value = '';
+        searchInput.blur(); // Remove focus from search input
         this.hideSearchSuggestions();
-        await this.loadWeatherData(locationName);
+        
+        // Add to recent searches
+        this.addToRecentSearches(locationName);
+        
+        // Show loading state
+        this.showLoadingScreen();
+        
+        try {
+            await this.loadWeatherData(locationName);
+        } catch (error) {
+            console.error('Error loading weather data:', error);
+            this.showError('Failed to load weather data. Please try again.');
+        } finally {
+            this.hideLoadingScreen();
+        }
     }
 
     /**
@@ -743,6 +945,47 @@ class WeatherApp {
         if (!isOnline) {
             this.showError('You are currently offline. Some features may not work properly.');
         }
+    }
+
+    /**
+     * Load recent searches from localStorage
+     */
+    loadRecentSearches() {
+        try {
+            const saved = localStorage.getItem('weatherApp_recentSearches');
+            return saved ? JSON.parse(saved) : [];
+        } catch (error) {
+            console.error('Error loading recent searches:', error);
+            return [];
+        }
+    }
+
+    /**
+     * Save recent searches to localStorage
+     */
+    saveRecentSearches() {
+        try {
+            localStorage.setItem('weatherApp_recentSearches', JSON.stringify(this.recentSearches));
+        } catch (error) {
+            console.error('Error saving recent searches:', error);
+        }
+    }
+
+    /**
+     * Add a search to recent searches
+     */
+    addToRecentSearches(locationName) {
+        // Remove if already exists
+        this.recentSearches = this.recentSearches.filter(item => item !== locationName);
+        
+        // Add to beginning
+        this.recentSearches.unshift(locationName);
+        
+        // Keep only last 5 searches
+        this.recentSearches = this.recentSearches.slice(0, 5);
+        
+        // Save to localStorage
+        this.saveRecentSearches();
     }
 }
 
